@@ -26,9 +26,10 @@ git diff ──▶ diff_parser ──▶ ast_analyzer (AST symbols + static rule
 
 - **Zero runtime dependencies:** Built entirely on the Python 3.10+ standard library.
 - **AST-scoped impact mapping:** Maps changed diff lines directly to enclosing Python classes, functions, and async methods (`SymbolSpan`) with branch complexity hints.
-- **Deterministic static security gate:** Detects dangerous sinks (`eval`, `exec`, `os.system`, `pickle.loads`, `subprocess(..., shell=True)`), TLS bypass (`verify=False`), unsafe `yaml.load()`, SQL f-string interpolation, bare `except:`, and hardcoded credential patterns.
+- **Deterministic static security gate:** Detects Python dangerous sinks (`eval`, `exec`, `os.system`, `pickle.loads`, `subprocess(..., shell=True)`), TLS bypass (`verify=False`), unsafe `yaml.load()`, SQL f-string interpolation, JS/TS DOM & shell sinks (`dangerouslySetInnerHTML`, `innerHTML`, `child_process.exec`), Rust `unsafe` audit notes, bare `except:`, and hardcoded credential patterns.
 - **Native xAI Grok API integration (`--ai`):** Sends a compact AST-enriched context payload and unified diff to `https://api.x.ai/v1/chat/completions` (`grok-code-fast-1` by default, configurable via `--model` / `GROK_MODEL` and `XAI_API_KEY` or `GROK_API_KEY`).
 - **Stdio MCP server (`mcp`):** Implements JSON-RPC 2.0 `initialize`, `tools/list`, and `tools/call` exposing `analyze_diff`, `inspect_ast_file`, and `scan_repo_risks`.
+- **CI-ready PR gate:** Includes a reusable GitHub Actions PR review template in [`examples/github-action-review.yml`](examples/github-action-review.yml).
 
 ---
 

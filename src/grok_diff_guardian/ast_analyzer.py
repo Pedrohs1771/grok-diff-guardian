@@ -58,6 +58,7 @@ class LineRule:
     severity: str
     pattern: re.Pattern[str]
     message: str
+    extensions: tuple[str, ...] = ()
 
 
 _LINE_RULES: tuple[LineRule, ...] = (
@@ -78,12 +79,35 @@ _LINE_RULES: tuple[LineRule, ...] = (
         severity="high",
         pattern=re.compile(r"yaml\.load\s*\((?![^)]*Loader\s*=)"),
         message="Unsafe YAML load call without explicit SafeLoader.",
+        extensions=(".py",),
     ),
     LineRule(
         rule_id="SEC004",
         severity="medium",
         pattern=re.compile(r"f[\"'](?:SELECT|INSERT|UPDATE|DELETE)\b[^\"']*\{", re.IGNORECASE),
         message="Potential SQL injection via f-string interpolation.",
+        extensions=(".py",),
+    ),
+    LineRule(
+        rule_id="JS001",
+        severity="high",
+        pattern=re.compile(r"\b(?:dangerouslySetInnerHTML|\.innerHTML\s*=)"),
+        message="Direct DOM HTML sink detected; ensure input is sanitized.",
+        extensions=(".js", ".jsx", ".ts", ".tsx"),
+    ),
+    LineRule(
+        rule_id="JS002",
+        severity="high",
+        pattern=re.compile(r"\bchild_process\b.*\bexec(?:Sync)?\s*\("),
+        message="Shell command execution via child_process; prefer execFile with an argument array.",
+        extensions=(".js", ".ts", ".mjs", ".cjs"),
+    ),
+    LineRule(
+        rule_id="RS001",
+        severity="low",
+        pattern=re.compile(r"\bunsafe\s*\{"),
+        message="Rust unsafe block introduced; verify memory and aliasing invariants.",
+        extensions=(".rs",),
     ),
 )
 
@@ -242,13 +266,15 @@ def scan_text_lines(
     """Run line-level security/secret regex rules against source text."""
     findings: list[Finding] = []
     sym_list = symbols or []
+    suffix = Path(path).suffix.lower()
+    active_rules = [r for r in _LINE_RULES if not r.extensions or suffix in r.extensions]
     for idx, line in enumerate(text.splitlines(), start=1):
         if allowed_lines is not None and idx not in allowed_lines:
             continue
         stripped = line.strip()
         if stripped.startswith(("#", "//")):
             continue
-        for rule in _LINE_RULES:
+        for rule in active_rules:
             if rule.pattern.search(line):
                 findings.append(
                     Finding(

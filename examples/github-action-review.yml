@@ -1,0 +1,25 @@
+name: Grok Diff Guardian PR Check
+
+on:
+  pull_request:
+    branches: ["main"]
+
+jobs:
+  diff-guardian:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install grok-diff-guardian
+        run: pip install git+https://github.com/Pedrohs1771/grok-diff-guardian.git@v0.1.0
+      - name: Run deterministic AST & security gate
+        run: grok-diff-guardian review --repo . --base origin/${{ github.base_ref }} --strict
+      - name: Optional xAI Grok deep review (when XAI_API_KEY secret is set)
+        if: ${{ secrets.XAI_API_KEY != '' }}
+        env:
+          XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
+        run: grok-diff-guardian review --repo . --base origin/${{ github.base_ref }} --ai

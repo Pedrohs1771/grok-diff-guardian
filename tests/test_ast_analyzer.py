@@ -60,3 +60,18 @@ diff --git a/api.py b/api.py
     assert summary["files_changed"] == 2
     assert summary["severity_counts"]["high"] == 1
     assert summary["findings"][0]["rule_id"] == "SEC002"
+
+
+def test_multilanguage_js_ts_and_rust_rules():
+    ts_res = analyze_source(
+        "src/view.tsx",
+        "export function Card({ html }) { return <div dangerouslySetInnerHTML={{ __html: html }} />; }\n",
+    )
+    assert [f["rule_id"] for f in ts_res["findings"]] == ["JS001"]
+
+    rs_res = analyze_source(
+        "src/ffi.rs",
+        "pub fn ptr_read(p: *const u8) -> u8 { unsafe { *p } }\n",
+    )
+    assert [f["rule_id"] for f in rs_res["findings"]] == ["RS001"]
+    assert rs_res["findings"][0]["severity"] == "low"
